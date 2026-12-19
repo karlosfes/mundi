@@ -87,6 +87,14 @@ async function dispatch({ op, value: v }, uid) {
         { list: (o) => spindle.world_books.entries.list(v, o) },
         uid,
       );
+    case "portraitUrl": {
+      const image = await spindle.images.get(v.id, {
+        userId: uid,
+        specificity: v.small ? "sm" : "full",
+      });
+      if (!image?.url) throw Error("No portrait URL");
+      return { portraitUrl: image.url };
+    }
     case "image": {
       const bytes = await spindle.images.readBinary(v, uid);
       return Buffer.from(bytes).toString("base64");

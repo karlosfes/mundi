@@ -17,7 +17,35 @@ export function setup(ctx) {
   let frame,
     ready = false;
   const status = box.lastChild;
-  const off = ctx.onBackendMessage((p) => {
+  // Only the host can load authenticated Lumiverse resources. Keep cookies
+  // outside the sandbox and pass the decoded response as a structured clone.
+  const off = ctx.onBackendMessage(async (p) => {
+    if (p?.request && p.value?.portraitUrl) {
+      const path = p.value.portraitUrl;
+      try {
+        if (
+          !/^\/api\/v1\/images\/[a-z0-9_-]+(?:\?size=(?:sm|lg))?$/i.test(path)
+        )
+          throw Error("Invalid image path");
+        const response = await fetch(path, {
+          mode: "same-origin",
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        });
+        if (
+          !response.ok ||
+          !response.headers.get("content-type")?.startsWith("image/")
+        )
+          throw Error("Image unavailable");
+        frame?.postMessage({
+          request: p.request,
+          value: await response.blob(),
+        });
+      } catch (e) {
+        frame?.postMessage({ request: p.request, error: String(e) });
+      }
+      return;
+    }
     if (p?.request) frame?.postMessage(p);
   });
   function launch() {
@@ -38,7 +66,24 @@ export function setup(ctx) {
         status.textContent = "";
       }
       if (p?.resources) frame.postMessage({ media });
-      if (p?.request) ctx.sendToBackend(p);
+      if (p?.request && p.op === "favorites") {
+        fetch("/api/v1/settings/favorites", {
+          mode: "same-origin",
+          redirect: "error",
+          signal: AbortSignal.timeout(4500),
+        })
+          .then(async (response) => {
+            if (response.status === 404) return [];
+            if (!response.ok) throw Error("Favorites unavailable");
+            const { value } = await response.json();
+            if (!Array.isArray(value)) throw Error("Invalid favorites");
+            return value.map(String);
+          })
+          .then((value) => frame?.postMessage({ request: p.request, value }))
+          .catch((e) =>
+            frame?.postMessage({ request: p.request, error: String(e) }),
+          );
+      } else if (p?.request) ctx.sendToBackend(p);
       if (p?.ready) {
         ready = true;
         status.textContent = "";

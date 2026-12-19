@@ -17,7 +17,10 @@ export function rpc(op, value) {
   });
 }
 bus.onMessage((p) => {
-  if (p.open) window.Mundi.open();
+  if (p.open) {
+    window.Mundi.open();
+    void refreshFavorites();
+  }
   pending.get(p.request)?.(p);
   pending.delete(p.request);
 });
@@ -53,10 +56,43 @@ let active = { lines: [], meta: {} },
 const images = {},
   remoteBooks = {},
   prompts = new Map();
-const portraits = createPortraits((imageId) => rpc("image", imageId));
-export function picture(id) {
+let favorites = new Set(),
+  syncing;
+export function refreshFavorites() {
+  if (!syncing)
+    syncing = rpc("favorites")
+      .then((ids) => {
+        const next = new Set(ids);
+        if (
+          next.size === favorites.size &&
+          ids.every((id) => favorites.has(id))
+        )
+          return;
+        favorites = next;
+        window.dispatchEvent(new Event("mundi-favorites"));
+      })
+      .catch((e) => console.warn("Mundi could not sync Lumiverse favorites", e))
+      .finally(() => {
+        syncing = null;
+      });
+  return syncing;
+}
+export function hostFavorite(c) {
+  return c?.id != null && favorites.has(String(c.id));
+}
+const portraits = createPortraits(async (id, small) => {
+  try {
+    return await rpc("portraitUrl", { id, small });
+  } catch {
+    return rpc("image", id);
+  }
+});
+export function picture(id, small = false) {
   if (!id) return "";
-  return db.pics[id] || portraits.picture(images[id]);
+  return db.pics[id] || portraits.picture(images[id], small);
+}
+export function observePortraits(root) {
+  portraits.observe(root);
 }
 export function userFile(path) {
   const value = db.files[path];

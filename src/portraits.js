@@ -22,23 +22,57 @@ export function createPortraits(read) {
       });
     }
   }
-  function schedule(imageId, entry) {
+  // A rendered grid can include hundreds of offscreen cards. Observe the
+  // actual image elements again after each search, including reused nodes.
+  const visible = new Map();
+  const observer =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(
+          (changes) => {
+            for (const { target, isIntersecting } of changes) {
+              visible.delete(target);
+              const entry = byUrl.get(target.getAttribute("src"));
+              if (isIntersecting && entry?.small && !entry.blob) {
+                visible.set(target, entry);
+                request(entry);
+              }
+            }
+          },
+          { rootMargin: "100px" },
+        );
+  function request(entry) {
+    if (!entry.pending && !entry.blob && !(Date.now() < entry.retryAt))
+      schedule(entry);
+  }
+  function schedule(entry) {
     entry.pending = new Promise((resolve) => {
       queue.push(async () => {
         let url;
         try {
-          const raw = await read(imageId);
-          const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
-          const type = raw.startsWith("/9j")
-            ? "jpeg"
-            : raw.startsWith("UklG")
-              ? "webp"
-              : raw.startsWith("R0lG")
-                ? "gif"
-                : String.fromCharCode(...bytes.subarray(4, 12)) === "ftypavif"
-                  ? "avif"
-                  : "png";
-          const blob = new Blob([bytes], { type: "image/" + type });
+          if (
+            observer &&
+            entry.small &&
+            !entry.forced &&
+            !Array.from(visible.values()).includes(entry)
+          )
+            return;
+          const raw = await read(entry.imageId, entry.small);
+          let blob;
+          if (raw instanceof Blob) blob = raw;
+          else {
+            const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+            const type = raw.startsWith("/9j")
+              ? "jpeg"
+              : raw.startsWith("UklG")
+                ? "webp"
+                : raw.startsWith("R0lG")
+                  ? "gif"
+                  : String.fromCharCode(...bytes.subarray(4, 12)) === "ftypavif"
+                    ? "avif"
+                    : "png";
+            blob = new Blob([bytes], { type: "image/" + type });
+          }
           url = URL.createObjectURL(blob);
           const img = new Image();
           img.src = url;
@@ -71,6 +105,7 @@ export function createPortraits(read) {
           entry.retryAt = Date.now() + 10000;
           console.warn("Mundi portrait unavailable", error);
         } finally {
+          entry.forced = false;
           entry.pending = null;
           resolve();
         }
@@ -79,21 +114,34 @@ export function createPortraits(read) {
     pump();
   }
   return {
-    picture(imageId) {
+    observe(root) {
+      if (!observer) return;
+      observer.disconnect();
+      visible.clear();
+      for (const img of root.querySelectorAll('img[src^="blob:"]')) {
+        const entry = byUrl.get(img.getAttribute("src"));
+        if (entry?.small && !entry.blob) observer.observe(img);
+      }
+    },
+    picture(imageId, small = false) {
       if (!imageId) return fallback;
-      if (!entries.has(imageId)) {
-        const entry = { url: URL.createObjectURL(placeholder) };
-        entries.set(imageId, entry);
+      const key = (small ? "sm:" : "full:") + imageId;
+      if (!entries.has(key)) {
+        const entry = { imageId, small, url: URL.createObjectURL(placeholder) };
+        entries.set(key, entry);
         byUrl.set(entry.url, entry);
       }
-      const entry = entries.get(imageId);
-      if (!entry.pending && !entry.blob && !(Date.now() < entry.retryAt))
-        schedule(imageId, entry);
+      const entry = entries.get(key);
+      if (!small || !observer) request(entry);
       return entry.url;
     },
     async response(url) {
       const entry = byUrl.get(url);
       if (!entry) return null;
+      if (!entry.blob) {
+        entry.forced = true;
+        request(entry);
+      }
       await entry.pending;
       return entry.blob
         ? new Response(entry.blob)

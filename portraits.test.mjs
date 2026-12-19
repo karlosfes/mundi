@@ -51,3 +51,29 @@ test("large libraries have bounded concurrent reads", async () => {
   assert.ok(responses.every((r) => r.ok));
   assert.equal(peak, 4);
 });
+
+test('search skips offscreen thumbnails and loads a reused result node', async () => {
+  let intersect;
+  globalThis.IntersectionObserver = class {
+    constructor(cb) { intersect = cb; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const reads = [];
+    const cache = createPortraits(async (id, small) => {
+      reads.push([id, small]);
+      return new Blob([Buffer.from(png, "base64")], {type:"image/png"});
+    });
+    const urls = Array.from({length: 250}, (_,i) => cache.picture('card'+i,true));
+    const img = {getAttribute: () => urls[249]};
+    cache.observe({querySelectorAll: () => [img]});
+    assert.equal(reads.length, 0);
+    intersect([{target: img, isIntersecting: true}]);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(reads,[['card249',true]]);
+    assert.notEqual(cache.picture('card249',true),urls[249]);
+  } finally {
+    delete globalThis.IntersectionObserver;
+  }
+});

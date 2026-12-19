@@ -1,7 +1,7 @@
 {
   "name": "Mundi",
   "identifier": "mundi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "tjalis (Mundi), Spindle port contributors",
   "description": "Open-world RPG and life simulator with private Mundi saves.",
   "github": "https://github.com/karlosfes/mundi",

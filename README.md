@@ -1,4 +1,4 @@
-# Mundi for Lumiverse · Spindle preview 0.1.1
+# Mundi for Lumiverse · Spindle preview 0.1.2
 
 This is an independent port of [tjalis/Mundi](https://github.com/tjalis/Mundi) 0.2.1 at cd71706b7b72fa5f6a866a2d96839af5c07a82bd. The original simulation, UI, tutorial, worlds, and art are included. See LICENSE for AGPL-3.0 terms and assets/sfx for the sound credits. This modified version replaces the application entry, asset loading, persistence, library and generation integrations. It targets the Spindle APIs in prolix-oc/Lumiverse at d60addb.
 
@@ -6,11 +6,13 @@ This is an independent port of [tjalis/Mundi](https://github.com/tjalis/Mundi) 0
 
 If your Lumiverse server has access to this private repository, use `https://github.com/karlosfes/mundi` in Spindle and select `main`. The prebuilt bundles are checked in. For servers without private repository access use the local installation below.
 
-## Updating to 0.1.1
+## Updating to 0.1.2
 
 Update from the main branch in Spindle, then reload Lumiverse. For a local install, replace the files inside `extensions/mundi/repo/` and restart the backend. Leave your user storage intact. If portraits stay on the gray placeholder, check that Mundi has the Images permission and that the original card has a portrait in Lumiverse.
 
-This version loads portraits in place, keeps the guide panel mounted between tutorial steps and fixes expanded persona images. Picture edits in the Mundi library affect only the local copy.
+**People → Favorites** includes both Lumiverse favorites and characters starred locally in Mundi. The picker reads the current user's favorites on launch and when you enable the filter. Toggle it off and on to refresh. Changes in Mundi stay local. This integration uses Lumiverse's same-origin `/api/v1/settings/favorites` endpoint. If unavailable, local stars still work.
+
+The picker and library now load small portraits as cards approach the viewport. Search results skip queued images that have left the grid. The host fetches the authenticated image URL provided by Spindle, with a fallback to Spindle's binary image API.
 
 ## Local installation
 

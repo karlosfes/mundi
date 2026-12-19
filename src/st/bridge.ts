@@ -35,7 +35,7 @@ const fullPics = () => (ctx().extensionSettings?.mundi?.ui?.picQuality ?? 'full'
 const fullQ = () => (picVersion ? `?v=${picVersion}` : '');
 // The tutorial's guide is not a SillyTavern character: her pictures come with the extension.
 const tutPic = (avatar: string, face: boolean) => window.media[`assets/tutorial/${avatar.slice(6)}${face ? '-face' : '-portrait'}.png`];
-export const thumb = (avatar: string) => avatar?.startsWith('__tut:') ? tutPic(avatar, true) : picture(avatar);
+export const thumb = (avatar: string) => avatar?.startsWith('__tut:') ? tutPic(avatar, true) : picture(avatar, true);
 export const avatarUrl = (avatar: string) => (avatar?.startsWith('__tut:') ? tutPic(avatar, false) : picture(avatar));
 export const me = () => ctx().name1 || 'You';
 
@@ -74,7 +74,7 @@ export const persona = () => String(user_avatar ?? '');
 // In the tour you play Seraphina (her picture comes with the extension, in case she was deleted from SillyTavern).
 const tutMe = () => (globalThis as any).__mundiTutPersona as { name: string; pic: string } | undefined;
 export const personaName = (file = persona()) => tutMe()?.name ?? String(power_user.personas?.[file] ?? me());
-export const personaThumb = (file = persona()) => tutMe()?.pic ?? picture(file);
+export const personaThumb = (file = persona()) => tutMe()?.pic ?? picture(file, true);
 
 // Uploads the avatar and registers the persona with SillyTavern's own initPersona.
 export async function createPersona(name: string, description: string, image: Blob): Promise<string> {

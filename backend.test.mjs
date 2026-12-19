@@ -56,3 +56,12 @@ test('portrait lookup preserves the original bytes and requesting account', asyn
     const reply = await send('image', 'portrait', 'b')
     assert.equal(reply.value, Buffer.from(data).toString('base64'))
 })
+
+test('picker requests the small image URL for the current user', async()=>{
+  spindle.images.get=async(id,options)=>{
+    assert.deepEqual(options,{userId:'b',specificity:'sm'})
+    return {url:'/api/v1/images/'+id+'?size=sm'}
+  }
+  const reply=await send('portraitUrl',{id:'abc',small:true},'b')
+  assert.equal(reply.value.portraitUrl,'/api/v1/images/abc?size=sm')
+})

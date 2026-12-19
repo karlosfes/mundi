@@ -1,3 +1,4 @@
+import { observePortraits } from '../host.js';
 import { drawThumbs } from './thumbs.js';
 import { htmlText } from '../core/safe.js';
 import { deliverAsk } from '../sim/happenings.js';
@@ -153,6 +154,7 @@ export function render() {
     }
     syncNative(main);
     drawThumbs(main);
+    observePortraits(main);
     if (state.view === 'map') applyMapView();
     if (state.view === 'scene' || state.view === 'chat') afterScene(main);
 }
@@ -303,6 +305,7 @@ export function mount() {
     document.body.appendChild(r);
     installTranslator(r);
     onRender(render);
+    window.addEventListener('mundi-favorites', () => { if (state.open && r.querySelector('.mu-cpick')) notify(); });
     attach(r);
     // a line translated (or a picture added) after it arrived, e.g. by SillyTavern's Chat Translation: show it
     let shownSig = '';
