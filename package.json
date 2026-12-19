@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test backend.test.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "sharp": "^0.34.5"
+  }
+}
