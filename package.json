@@ -1,7 +1,7 @@
 {
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test backend.test.mjs"
+    "test": "node --test backend.test.mjs portraits.test.mjs"
   },
   "type": "module",
   "devDependencies": {

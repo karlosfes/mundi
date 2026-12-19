@@ -104,6 +104,7 @@ export function formatText(t: string) {
 /* ---------- sprites ---------- */
 
 function spriteFor(avatar: string, label: string | null): string {
+    if (avatar === '__tut:stella') return window.media['assets/tutorial/stella.png'];
     const list = state.sprites[avatar];
     if (list === undefined) {
         state.sprites[avatar] = null;
@@ -513,9 +514,8 @@ async function switchPersona(file: string, rename: boolean) {
     // a Home game keeps the persona you switched to (it opens with it next time)
     if (game()) { const { gameEntry } = await import('../sim/game.js'); const { settings, saveSettings } = await import('../core/store.js'); const e = gameEntry(settings().lastGame ?? null); if (e) { e.persona = file; saveSettings(); } void import('../sim/prompt.js').then(m => m.refreshPrompt()); }
     if (rename) {
-        const pic = `/thumbnail?type=persona&file=${encodeURIComponent(file)}`;
         let n = 0;
-        for (const m of chat()) if (m.is_user && !m.is_system) { m.name = to.name; m.force_avatar = pic; n++; }
+        for (const m of chat()) if (m.is_user && !m.is_system) { m.name = to.name; m.mundi_persona = file; delete m.force_avatar; n++; }
         saveChat();
         try { await ctx().reloadCurrentChat?.(); } catch { /* SillyTavern redraws it later */ }
         toast(`You are ${to.name} now. ${n === 1 ? '1 earlier line was' : `${n} earlier lines were`} changed.`, 'success');

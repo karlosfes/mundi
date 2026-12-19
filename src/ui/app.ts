@@ -125,7 +125,9 @@ export function render() {
     main.querySelectorAll<HTMLElement>('[data-keep]').forEach(el => { keep[el.dataset.keep!] = { top: el.scrollTop, h: el.scrollHeight, atEnd: el.scrollHeight - el.scrollTop - el.clientHeight < 40 }; });
 
     // only what changed is redrawn (morph), so nothing else on screen "resets"
-    morph(main, `${body()}${inGame() ? hudHtml() + phoneHtml() + helpHtml() + coursesHtml() + journeyHtml() + rpgOverlays() + combatHtml() + audienceHtml() + arrestHtml() + diceHtml() : ''}${updateHtml()}${whatsNewHtml()}${tutorialHtml()}${state.busy ? `<div class="mu-busy"><i></i><span>${state.busy}…</span></div>` : ''}`);
+    // Keep the guide mounted when a step replaces the entire scene behind it.
+    morph(main.querySelector('#mundi-view')!, `${body()}${inGame() ? hudHtml() + phoneHtml() + helpHtml() + coursesHtml() + journeyHtml() + rpgOverlays() + combatHtml() + audienceHtml() + arrestHtml() + diceHtml() : ''}${updateHtml()}${whatsNewHtml()}${state.busy ? `<div class="mu-busy"><i></i><span>${state.busy}…</span></div>` : ''}`);
+    morph(main.querySelector('#mundi-guide')!, tutorialHtml());
     { const g = game(); rainAmbience(!!g && inGame() && (state.view === 'map' || state.view === 'scene') && weatherHere(g, getWorld(g.world)).rain); }   // rain you can hear
     r.dataset.view = state.view;
     // the style of the world on screen (the medieval look, the modern one…)
@@ -185,7 +187,8 @@ export function openApp() {
     applyUi();
     // opening always starts at the main menu; "Continue" goes back to the game
     state.view = 'menu';
-    notify();
+    render();
+    window.spindleSandbox.postMessage({ painted: true });
 }
 
 export function closeApp() {
@@ -296,7 +299,7 @@ export function mount() {
     const r = document.createElement('div');
     r.id = ROOT_ID;
     r.hidden = true;
-    r.innerHTML = '<div id="mundi-main"></div><div id="mundi-toasts"></div>';
+    r.innerHTML = '<div id="mundi-main"><div id="mundi-view" style="display:contents"></div><div id="mundi-guide" style="display:contents"></div></div><div id="mundi-toasts"></div>';
     document.body.appendChild(r);
     installTranslator(r);
     onRender(render);

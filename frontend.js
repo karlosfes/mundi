@@ -23,14 +23,20 @@ export function setup(ctx) {
   function launch() {
     if (frame) {
       frame.element.style.display = "block";
+      frame.element.style.visibility = "hidden";
       if (ready) frame.postMessage({ open: true });
       return;
     }
+    status.textContent = "Opening Mundi…";
     frame = ctx.dom.createSandboxFrame({ html, autoResize: false });
     const el = frame.element;
     el.style.cssText =
-      "position:fixed;inset:0;width:100%;height:100dvh!important;max-height:none;z-index:2147483640;border:0;background:#101522";
+      "visibility:hidden;position:fixed;inset:0;width:100%;height:100dvh!important;max-height:none;z-index:2147483640;border:0;background:#101522";
     frame.onMessage((p) => {
+      if (p?.painted) {
+        el.style.visibility = "visible";
+        status.textContent = "";
+      }
       if (p?.resources) frame.postMessage({ media });
       if (p?.request) ctx.sendToBackend(p);
       if (p?.ready) {

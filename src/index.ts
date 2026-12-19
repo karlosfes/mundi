@@ -104,14 +104,30 @@ async function init() {
 import {load,wire,flush} from './host.js'
 window.Mundi={open:openApp,close:closeApp}
 wire()
-window.addEventListener('mundi-portrait',()=>{if(state.open)notify()})
-const resources=new Promise<void>(resolve=>{
- window.spindleSandbox.onMessage(p=>{
- if(!p.media)return
- Object.assign(window.media,JSON.parse(p.media))
- resolve()
- })
- window.spindleSandbox.postMessage({resources:true})
-})
-resources.then(load).then(init).then(()=>window.spindleSandbox.postMessage({ready:true})).catch(e=>{console.error(e);document.getElementById('boot').textContent='Unable to open Mundi. '+e.message})
-document.getElementById('leave').onclick=()=>{closeApp();flush().catch(console.error)}
+// Start decoding early, without blocking boot on browsers that suspend hidden frames.
+const guideImages: HTMLImageElement[] = [];
+function prepareGuide() {
+    for (const key of Object.keys(window.media)) {
+        if (!key.startsWith('assets/tutorial/')) continue;
+        const image = new Image();
+        guideImages.push(image);
+        image.src = window.media[key];
+        void image.decode().catch(console.warn);
+    }
+}
+
+const resources = new Promise<void>(resolve => {
+    window.spindleSandbox.onMessage(p => {
+        if (!p.media) return;
+        Object.assign(window.media, JSON.parse(p.media));
+        prepareGuide();
+        resolve();
+    });
+    window.spindleSandbox.postMessage({ resources: true });
+});
+resources.then(load).then(init).then(() => window.spindleSandbox.postMessage({ ready: true })).catch(e => {
+    console.error(e);
+    document.getElementById('boot')!.textContent = 'Unable to open Mundi. ' + e.message;
+    window.spindleSandbox.postMessage({ painted: true });
+});
+document.getElementById('leave')!.onclick = () => { closeApp(); flush().catch(console.error); };

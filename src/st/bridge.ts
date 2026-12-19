@@ -484,17 +484,9 @@ export async function bindChatLore(name: string) {
 
 /* ---------- expressions ---------- */
 
-let exprMod: any = undefined;
-// The emotion of a line, using whatever classifier the user set up in the Expressions extension.
-export async function expressionOf(text: string): Promise<string | null> {
-    if (exprMod === undefined) {
-        try {
-            // @ts-ignore
-            exprMod = await import('../../../../expressions/index.js');
-        } catch { exprMod = null; }
-    }
-    if (!exprMod?.getExpressionLabel) return null;
-    try { return (await exprMod.getExpressionLabel(text)) || null; } catch { return null; }
+// Spindle does not provide SillyTavern's expression classifier.
+export async function expressionOf(_text: string): Promise<string | null> {
+    return null;
 }
 
 // Sprites in the character's Expressions folder (and its outfit subfolders).

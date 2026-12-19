@@ -43,3 +43,16 @@ test('library pagination and model calls use the sender',async()=>{
  assert.deepEqual((await send('cards',null,'b')).value,[{name:'b',id:0},{name:'b',id:1}])
  assert.equal((await send('generate',{messages:[{content:'!'}]})).value,'a!')
 })
+
+test('portrait lookup preserves the original bytes and requesting account', async () => {
+    const data = Uint8Array.of(0, 255, 128, 1)
+    spindle.images = {
+        async readBinary(id, user) {
+            assert.equal(id, 'portrait')
+            assert.equal(user, 'b')
+            return data
+        }
+    }
+    const reply = await send('image', 'portrait', 'b')
+    assert.equal(reply.value, Buffer.from(data).toString('base64'))
+})

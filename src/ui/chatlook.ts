@@ -49,14 +49,14 @@ export const fullPicOf = (m: any) => {
         // the full picture is that file in User Avatars
         const fa = String(m.force_avatar ?? '');
         const file = (fa.match(/[?&]file=([^&]+)/)?.[1] ? decodeURIComponent(fa.match(/[?&]file=([^&]+)/)![1]) : '') || (/^\/?User Avatars\//i.test(fa) ? decodeURIComponent(fa.replace(/^\/?User Avatars\//i, '')) : '') || (!fa ? persona() : '');
-        if (file) return `/User%20Avatars/${encodeURIComponent(file)}`;
+        if (m.mundi_persona || file || !fa) return personaThumb(m.mundi_persona || file);
         return fa;   // an address of its own (another site, or a data: picture)
     }
     const a = speakerOf(m); return a ? avatarUrl(a) : '';
 };
 // your lines keep the persona they were written as (at Mundi's picture quality)
 const lineFile = (fa: string) => { const q = fa.match(/[?&]file=([^&]+)/)?.[1]; return q ? decodeURIComponent(q) : /^\/?User Avatars\//i.test(fa) ? decodeURIComponent(fa.replace(/^\/?User Avatars\//i, '')) : ''; };
-export const smallPicOf = (m: any) => (m?.is_user ? personaThumb(lineFile(String(m.force_avatar ?? '')) || undefined) : (speakerOf(m) ? thumb(speakerOf(m)!) : ''));
+export const smallPicOf = (m: any) => (m?.is_user ? personaThumb(m.mundi_persona || lineFile(String(m.force_avatar ?? '')) || undefined) : (speakerOf(m) ? thumb(speakerOf(m)!) : ''));
 export function avatarHtml(m: any) {
     const shape = U().avatarShape ?? 'rect';
     if (shape === 'none') return '';
@@ -71,6 +71,9 @@ export function cardPicHtml(m: any) {
 }
 
 export const PORTRAIT = { src: '', name: '' };
+window.addEventListener('mundi-portrait-ready', (event: CustomEvent) => {
+    if (PORTRAIT.src === event.detail.old) PORTRAIT.src = event.detail.url;
+});
 export function portraitHtml() {
     if (!PORTRAIT.src) return '';
     return `<aside class="mu-sidepic"><div class="mu-sidepic-frame"><img src="${esc(PORTRAIT.src)}" alt="" draggable="false"><button class="mu-sidepic-x" data-act="portrait-close" title="Close">${icon('x')}</button></div>

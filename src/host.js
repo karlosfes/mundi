@@ -1,3 +1,4 @@
+import { createPortraits } from "./portraits.js";
 const bus = window.spindleSandbox,
   pending = new Map(),
   listeners = new Map();
@@ -52,30 +53,10 @@ let active = { lines: [], meta: {} },
 const images = {},
   remoteBooks = {},
   prompts = new Map();
-const portraits = new Map();
+const portraits = createPortraits((imageId) => rpc("image", imageId));
 export function picture(id) {
-  if (db.pics[id]) return db.pics[id];
-  if (images[id] && !portraits.has(id)) {
-    portraits.set(id, "");
-    rpc("image", images[id])
-      .then((raw) => {
-        const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
-        const type = raw.startsWith("/9j")
-          ? "jpeg"
-          : raw.startsWith("UklG")
-            ? "webp"
-            : raw.startsWith("R0lG")
-              ? "gif"
-              : "png";
-        portraits.set(
-          id,
-          URL.createObjectURL(new Blob([bytes], { type: "image/" + type })),
-        );
-        window.dispatchEvent(new Event("mundi-portrait"));
-      })
-      .catch(console.warn);
-  }
-  return portraits.get(id) || "";
+  if (!id) return "";
+  return db.pics[id] || portraits.picture(images[id]);
 }
 export function userFile(path) {
   const value = db.files[path];
@@ -314,6 +295,7 @@ export async function line(name, mes, is_user = false, avatar) {
       mes,
       is_user,
       original_avatar: avatar,
+      ...(is_user && user_avatar ? { mundi_persona: user_avatar } : {}),
       send_date: new Date().toISOString(),
       extra: {},
       ...(!is_user ? { swipes: [mes], swipe_id: 0 } : {}),
@@ -573,6 +555,10 @@ export async function localRequest(path, opts = {}) {
   const ok = (v) =>
     new Response(typeof v === "string" ? v : JSON.stringify(v ?? {}));
   const missing = () => new Response("Unavailable in Spindle", { status: 404 });
+  if (path.startsWith("blob:")) {
+    const portrait = await portraits.response(path);
+    if (portrait) return portrait;
+  }
   if (path.startsWith("blob:") && window.blobData?.has(path))
     return localRequest(window.blobData.get(path));
   if (path.startsWith("data:")) {
@@ -622,6 +608,13 @@ export async function localRequest(path, opts = {}) {
     case "/api/chats/group/get": {
       const c = db.chats[body.id];
       return c ? ok([{ chat_metadata: c.meta }, ...c.lines]) : missing();
+    }
+    case "/api/characters/edit-avatar": {
+      const id = body.get("avatar_url");
+      if (!card(id)) return missing();
+      db.pics[id] = await readBlob(body.get("avatar"));
+      saveChatDebounced();
+      return ok();
     }
     case "/api/characters/create": {
       const data = Object.fromEntries(body),
